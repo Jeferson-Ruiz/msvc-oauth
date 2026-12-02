@@ -84,25 +84,49 @@ public class SecurityConfig {
 
     @Bean
     public RegisteredClientRepository registeredClientRepository(PasswordEncoder passwordEncoder) {
-        RegisteredClient oidcClient = RegisteredClient.withId(UUID.randomUUID().toString())
-                .clientId("oidc-client")
-                .clientSecret(passwordEncoder.encode("secret"))
-                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
-                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-                .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
+
+        TokenSettings tokenSettings = TokenSettings.builder()
+                .accessTokenTimeToLive(Duration.ofHours(1))
+                .refreshTokenTimeToLive(Duration.ofDays(1))
+                .reuseRefreshTokens(false)
+                .build();
+
+        ClientSettings clientSettings = ClientSettings.builder()
+                .requireAuthorizationConsent(true)
+                .build();
+
+        RegisteredClient oidcClient = baseClient("oidc-client",
+                passwordEncoder.encode("secret"),
+                tokenSettings,
+                clientSettings)
                 .redirectUri("http://127.0.0.1:8080/login/oauth2/code/oidc-client")
                 .redirectUri("https://oauth.pstmn.io/v1/callback")
                 .postLogoutRedirectUri("http://127.0.0.1:8080/")
+                .build();
+
+        RegisteredClient employeeClient = baseClient("employee-client",
+                passwordEncoder.encode("secret"),
+                tokenSettings,
+                clientSettings)
+                .redirectUri("http://localhost:8080/login/oauth2/code/employee-client")
+                .postLogoutRedirectUri("http://localhost:8080/")
+                .build();
+
+        return new InMemoryRegisteredClientRepository(oidcClient, employeeClient);
+    }
+
+    private RegisteredClient.Builder baseClient(String clientId, String encodedSecret,
+            TokenSettings tokenSettings, ClientSettings clientSettings) {
+        return RegisteredClient.withId(UUID.randomUUID().toString())
+                .clientId(clientId)
+                .clientSecret(encodedSecret)
+                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
                 .scope(OidcScopes.OPENID)
                 .scope(OidcScopes.PROFILE)
-                .clientSettings(ClientSettings.builder().requireAuthorizationConsent(true).build())
-                .tokenSettings(TokenSettings.builder()
-                        .accessTokenTimeToLive(Duration.ofHours(4))
-                        .refreshTokenTimeToLive(Duration.ofDays(1))
-                        .reuseRefreshTokens(false)
-                        .build())
-                .build();
-        return new InMemoryRegisteredClientRepository(oidcClient);
+                .clientSettings(clientSettings)
+                .tokenSettings(tokenSettings);
     }
 
     @Bean
@@ -137,6 +161,8 @@ public class SecurityConfig {
 
     @Bean
     public AuthorizationServerSettings authorizationServerSettings() {
-        return AuthorizationServerSettings.builder().build();
+        return AuthorizationServerSettings.builder()
+                .issuer("http://localhost:8081")
+                .build();
     }
 }
