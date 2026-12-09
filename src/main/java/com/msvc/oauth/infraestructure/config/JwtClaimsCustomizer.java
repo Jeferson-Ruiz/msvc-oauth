@@ -3,11 +3,11 @@ package com.msvc.oauth.infraestructure.config;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import org.springframework.stereotype.Component;
+import com.msvc.oauth.domain.models.Area;
 import com.msvc.oauth.infraestructure.adapter.out.security.AuthUserPrincipal;
 
 @Component
@@ -26,8 +26,8 @@ public class JwtClaimsCustomizer implements OAuth2TokenCustomizer<JwtEncodingCon
             return;
         }
 
-        Set<String> authorities = user.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
+        Set<String> authorities = user.getAreas().stream()
+                .map(Area::name)
                 .collect(Collectors.toUnmodifiableSet());
 
         context.getClaims()
