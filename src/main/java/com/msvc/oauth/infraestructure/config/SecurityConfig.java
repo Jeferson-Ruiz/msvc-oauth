@@ -126,6 +126,14 @@ public class SecurityConfig {
 				.postLogoutRedirectUri("http://localhost:8082/")
 				.build();
 
+		RegisteredClient gatewayClient = baseClient("gateway-client",
+				passwordEncoder.encode("secret"),
+				tokenSettings,
+				clientSettings)
+				.redirectUri("http://localhost:8083/login/oauth2/code/gateway-client")
+				.postLogoutRedirectUri("http://localhost:8083/")
+				.build();
+
 		RegisteredClient authUserServiceClient = RegisteredClient.withId(UUID.randomUUID().toString())
 				.clientId("auth-user-service")
 				.clientSecret(passwordEncoder.encode(internalClientSecret))
@@ -137,7 +145,8 @@ public class SecurityConfig {
 						.build())
 				.build();
 
-		return new InMemoryRegisteredClientRepository(oidcClient, employeeClient, healtClient, authUserServiceClient);
+		return new InMemoryRegisteredClientRepository(oidcClient, employeeClient, healtClient, gatewayClient,
+				authUserServiceClient);
 	}
 
 	private RegisteredClient.Builder baseClient(String clientId, String encodedSecret,
