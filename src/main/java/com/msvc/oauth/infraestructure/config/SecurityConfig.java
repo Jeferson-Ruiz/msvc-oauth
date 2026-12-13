@@ -89,7 +89,8 @@ public class SecurityConfig {
 
 	@Bean
 	public RegisteredClientRepository registeredClientRepository(PasswordEncoder passwordEncoder,
-			@Value("${oauth.internal-client.secret}") String internalClientSecret) {
+			@Value("${oauth.internal-client.secret}") String internalClientSecret,
+			@Value("${oauth.healt-service.secret}") String healtServiceSecret) {
 
 		TokenSettings tokenSettings = TokenSettings.builder()
 				.accessTokenTimeToLive(Duration.ofHours(1))
@@ -145,9 +146,20 @@ public class SecurityConfig {
 						.build())
 				.build();
 
-		return new InMemoryRegisteredClientRepository(oidcClient, employeeClient, healtClient, gatewayClient,
-				authUserServiceClient);
-	}
+        RegisteredClient healtServiceClient = RegisteredClient.withId(UUID.randomUUID().toString())
+                .clientId("healt-service")
+                .clientSecret(passwordEncoder.encode(healtServiceSecret))
+                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+                .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+                .scope("employee.read")
+                .tokenSettings(TokenSettings.builder()
+                        .accessTokenTimeToLive(Duration.ofMinutes(5))
+                        .build())
+                .build();
+
+        return new InMemoryRegisteredClientRepository(oidcClient, employeeClient, healtClient, gatewayClient,
+                authUserServiceClient, healtServiceClient);
+    }
 
 	private RegisteredClient.Builder baseClient(String clientId, String encodedSecret,
 			TokenSettings tokenSettings, ClientSettings clientSettings) {
